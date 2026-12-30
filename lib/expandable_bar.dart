@@ -20,16 +20,31 @@ class ExpandableBar extends StatefulWidget {
 }
 
 class _ExpandableBarState extends State<ExpandableBar>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
+  double sample(double ms, List<(double, double)> points) {
+    for (var i = 1; i < points.length; i++) {
+      final (a, x) = points[i - 1];
+      final (b, y) = points[i];
+      if (ms <= b) return x + (y - x) * ((ms - a) / (b - a)).clamp(0.0, 1.0);
+    }
+    return points.last.$2;
+  }
+
   late final AnimationController motion;
+  late final AnimationController press;
 
   @override
   void initState() {
     super.initState();
+    press = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 500),
+    );
+
     motion = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 420),
-      reverseDuration: const Duration(milliseconds: 350),
+      duration: const Duration(milliseconds: 700),
+      reverseDuration: const Duration(milliseconds: 420),
     );
   }
 
@@ -38,6 +53,7 @@ class _ExpandableBarState extends State<ExpandableBar>
       motion.status == AnimationStatus.completed;
 
   void toggle() {
+    press.forward(from: 0);
     if (opening) {
       motion.reverse();
     } else {
@@ -47,6 +63,7 @@ class _ExpandableBarState extends State<ExpandableBar>
 
   @override
   void dispose() {
+    press.dispose();
     motion.dispose();
     super.dispose();
   }
@@ -91,14 +108,39 @@ class _ExpandableBarState extends State<ExpandableBar>
       Interval(start, end, curve: Curves.easeInOut).transform(t);
 
   Widget panel(double t) {
-    final width = 1 -
-        .47 * phase(t, .20, .48) +
-        .52 * phase(t, .48, .83) -
-        .05 * phase(t, .83, 1);
-    final height = 54 + 186 * phase(t, .27, .82);
+    final ms = t * 700;
+    final width = sample(ms, const [
+      (0, 1),
+      (125, 1),
+      (150, .94),
+      (200, .67),
+      (230, .53),
+      (250, .70),
+      (300, .85),
+      (350, .99),
+      (400, 1.05),
+      (450, 1.06),
+      (550, 1.03),
+      (625, 1.01),
+      (700, 1),
+    ]);
+    final height = sample(ms, const [
+      (0, 54),
+      (150, 54),
+      (200, 65),
+      (230, 139),
+      (250, 190),
+      (300, 221),
+      (350, 242),
+      (450, 254),
+      (550, 248),
+      (700, 240),
+    ]);
     final radius = 27 - 3 * t;
-    final showTools = t >= .48;
-    final visible = showTools ? phase(t, .48, .85) : 1 - phase(t, .22, .48);
+    final showTools = ms >= 230;
+    final visible = showTools
+        ? phase(t, 230 / 700, 365 / 700)
+        : 1 - phase(t, 125 / 700, 222 / 700);
     final sigma = 5 * (1 - visible);
     final content = showTools ? const ToolGrid() : navigation();
 
@@ -140,9 +182,28 @@ class _ExpandableBarState extends State<ExpandableBar>
   }
 
   Widget trigger(double t) {
-    final pulse = math.sin(math.pi * t);
+    final elapsed = press.value * 500;
+    final pulse = sample(elapsed, const [
+      (0, 0),
+      (100, .85),
+      (150, .65),
+      (225, .24),
+      (320, 0),
+      (500, 0),
+    ]);
+    final diameter = sample(elapsed, const [
+      (0, 1),
+      (100, 1.25),
+      (150, 1.25),
+      (200, 1.15),
+      (250, .97),
+      (300, .91),
+      (350, .91),
+      (450, .96),
+      (500, 1),
+    ]);
     return Transform.scale(
-      scale: 1 + .19 * pulse,
+      scale: diameter,
       child: IconButton.filled(
         style: IconButton.styleFrom(
           fixedSize: const Size.square(54),
@@ -156,7 +217,7 @@ class _ExpandableBarState extends State<ExpandableBar>
         tooltip: opening ? 'Cerrar herramientas' : 'Abrir herramientas',
         onPressed: toggle,
         icon: Transform.rotate(
-          angle: math.pi / 4 * phase(t, .28, .85),
+          angle: math.pi / 4 * phase(t, 135 / 700, 310 / 700),
           child: const Icon(Icons.add),
         ),
       ),
@@ -165,7 +226,7 @@ class _ExpandableBarState extends State<ExpandableBar>
 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
-        animation: motion,
+        animation: Listenable.merge([motion, press]),
         builder: (context, _) => Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
