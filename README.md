@@ -1,5 +1,9 @@
 # Expandable Tab Bar
 
+<p align="center">
+  <img src="docs/demo.gif" width="280" alt="La barra cambia de Home a Inbox, despliega las once herramientas y vuelve a Home desde Layers con una transición circular.">
+</p>
+
 Demo de Flutter que transforma una barra de cuatro pestañas en un panel de once herramientas. Al tocar una pestaña, una máscara circular se expande desde el icono y revela la nueva pantalla. El menú sigue disponible durante la transición.
 
 ## Prueba la interacción
