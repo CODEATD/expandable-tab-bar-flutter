@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'tool_grid.dart';
 import 'package:flutter/material.dart';
 
@@ -17,12 +18,37 @@ class ExpandableBar extends StatefulWidget {
   State<ExpandableBar> createState() => _ExpandableBarState();
 }
 
-class _ExpandableBarState extends State<ExpandableBar> {
-  bool open = false;
-  void toggle() => setState(() => open = !open);
+class _ExpandableBarState extends State<ExpandableBar>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController motion;
 
-  Widget panel() =>
-      open ? const SizedBox(height: 240, child: ToolGrid()) : navigation();
+  @override
+  void initState() {
+    super.initState();
+    motion = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 420),
+      reverseDuration: const Duration(milliseconds: 350),
+    );
+  }
+
+  bool get opening =>
+      motion.status == AnimationStatus.forward ||
+      motion.status == AnimationStatus.completed;
+
+  void toggle() {
+    if (opening) {
+      motion.reverse();
+    } else {
+      motion.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    motion.dispose();
+    super.dispose();
+  }
 
   Widget navigation() => SizedBox(
         height: 54,
@@ -60,28 +86,81 @@ class _ExpandableBarState extends State<ExpandableBar> {
         ),
       );
 
-  Widget trigger() => IconButton.filled(
+  double phase(double t, double start, double end) =>
+      Interval(start, end, curve: Curves.easeInOut).transform(t);
+
+  Widget panel(double t) {
+    final width = 1 -
+        .47 * phase(t, .20, .48) +
+        .52 * phase(t, .48, .83) -
+        .05 * phase(t, .83, 1);
+    final height = 54 + 186 * phase(t, .27, .82);
+    final radius = 27 - 3 * t;
+    final showTools = t >= .48;
+    final content = showTools ? const ToolGrid() : navigation();
+
+    return Transform.scale(
+      scaleX: width,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(radius),
+        child: Container(
+          height: height,
+          decoration: BoxDecoration(
+            color: const Color(0xff17171a),
+            borderRadius: BorderRadius.circular(radius),
+            border: Border.all(color: Colors.white12, width: .7),
+          ),
+          child: IgnorePointer(
+            ignoring: motion.isAnimating,
+            child: Stack(children: [
+              Positioned(
+                bottom: 0,
+                left: 0,
+                right: 0,
+                height: showTools ? 238 : 52,
+                child: content,
+              ),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget trigger(double t) {
+    final pulse = math.sin(math.pi * t);
+    return Transform.scale(
+      scale: 1 + .19 * pulse,
+      child: IconButton.filled(
         style: IconButton.styleFrom(
           fixedSize: const Size.square(54),
-          backgroundColor: const Color(0xff19191c),
+          backgroundColor: Color.lerp(
+            const Color(0xff19191c),
+            Colors.white70,
+            pulse,
+          ),
           foregroundColor: Colors.white,
         ),
-        tooltip: open ? 'Cerrar herramientas' : 'Abrir herramientas',
+        tooltip: opening ? 'Cerrar herramientas' : 'Abrir herramientas',
         onPressed: toggle,
-        icon: Icon(open ? Icons.close : Icons.add),
-      );
+        icon: Transform.rotate(
+          angle: math.pi / 4 * phase(t, .28, .85),
+          child: const Icon(Icons.add),
+        ),
+      ),
+    );
+  }
 
   @override
-  Widget build(BuildContext context) => Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Expanded(
-              child: ClipRRect(
-            borderRadius: BorderRadius.circular(27),
-            child: ColoredBox(color: const Color(0xff17171a), child: panel()),
-          )),
-          const SizedBox(width: 10),
-          trigger(),
-        ],
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: motion,
+        builder: (context, _) => Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(child: panel(motion.value)),
+            const SizedBox(width: 10),
+            trigger(motion.value),
+          ],
+        ),
       );
 }
