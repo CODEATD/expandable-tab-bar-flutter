@@ -1,3 +1,4 @@
+import 'tool_grid.dart';
 import 'package:flutter/material.dart';
 
 const tabs = [
@@ -17,7 +18,11 @@ class ExpandableBar extends StatefulWidget {
 }
 
 class _ExpandableBarState extends State<ExpandableBar> {
-  void toggle() => debugPrint('toggle');
+  bool open = false;
+  void toggle() => setState(() => open = !open);
+
+  Widget panel() =>
+      open ? const SizedBox(height: 240, child: ToolGrid()) : navigation();
 
   Widget navigation() => SizedBox(
         height: 54,
@@ -55,17 +60,15 @@ class _ExpandableBarState extends State<ExpandableBar> {
         ),
       );
 
-  Widget panel() => navigation();
-
   Widget trigger() => IconButton.filled(
         style: IconButton.styleFrom(
           fixedSize: const Size.square(54),
           backgroundColor: const Color(0xff19191c),
           foregroundColor: Colors.white,
         ),
-        tooltip: 'Abrir herramientas',
+        tooltip: open ? 'Cerrar herramientas' : 'Abrir herramientas',
         onPressed: toggle,
-        icon: const Icon(Icons.add),
+        icon: Icon(open ? Icons.close : Icons.add),
       );
 
   @override
