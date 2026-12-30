@@ -1,3 +1,4 @@
+import 'dart:ui' as ui;
 import 'dart:math' as math;
 import 'tool_grid.dart';
 import 'package:flutter/material.dart';
@@ -97,6 +98,8 @@ class _ExpandableBarState extends State<ExpandableBar>
     final height = 54 + 186 * phase(t, .27, .82);
     final radius = 27 - 3 * t;
     final showTools = t >= .48;
+    final visible = showTools ? phase(t, .48, .85) : 1 - phase(t, .22, .48);
+    final sigma = 5 * (1 - visible);
     final content = showTools ? const ToolGrid() : navigation();
 
     return Transform.scale(
@@ -118,7 +121,16 @@ class _ExpandableBarState extends State<ExpandableBar>
                 left: 0,
                 right: 0,
                 height: showTools ? 238 : 52,
-                child: content,
+                child: visible == 1
+                    ? content
+                    : Opacity(
+                        opacity: visible,
+                        child: ImageFiltered(
+                          imageFilter:
+                              ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
+                          child: content,
+                        ),
+                      ),
               ),
             ]),
           ),

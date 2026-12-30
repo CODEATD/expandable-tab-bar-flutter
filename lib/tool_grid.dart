@@ -17,30 +17,7 @@ const tools = [
 class ToolGrid extends StatelessWidget {
   const ToolGrid({super.key});
 
-  Widget tile(int i) => TextButton(
-        style: TextButton.styleFrom(
-          padding: EdgeInsets.zero,
-          foregroundColor: Colors.white,
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        ),
-        onPressed: () => debugPrint(tools[i].$1),
-        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Container(
-            height: 44,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: const Color(0xff262629),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Icon(tools[i].$2, size: 22),
-          ),
-          const SizedBox(height: 4),
-          FittedBox(
-              child: Text(tools[i].$1, style: const TextStyle(fontSize: 10))),
-        ]),
-      );
-
+  Widget tile(int i) => _ToolButton(index: i);
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.all(6),
@@ -57,4 +34,49 @@ class ToolGrid extends StatelessWidget {
             ])),
         ]),
       );
+}
+
+class _ToolButton extends StatefulWidget {
+  const _ToolButton({required this.index});
+  final int index;
+
+  @override
+  State<_ToolButton> createState() => _ToolButtonState();
+}
+
+class _ToolButtonState extends State<_ToolButton> {
+  bool pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final (label, icon) = tools[widget.index];
+    const speed = Duration(milliseconds: 100);
+    return Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        onTap: () => debugPrint(label),
+        onHighlightChanged: (value) => setState(() => pressed = value),
+        splashFactory: NoSplash.splashFactory,
+        highlightColor: Colors.transparent,
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          AnimatedScale(
+            scale: pressed ? 1.10 : 1,
+            duration: speed,
+            child: AnimatedContainer(
+              duration: speed,
+              height: 44,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: pressed ? Colors.white60 : const Color(0xff262629),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Icon(icon, size: 22, color: Colors.white),
+            ),
+          ),
+          const SizedBox(height: 4),
+          FittedBox(child: Text(label, style: const TextStyle(fontSize: 10))),
+        ]),
+      ),
+    );
+  }
 }
