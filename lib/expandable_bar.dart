@@ -13,7 +13,7 @@ const tabs = [
 class ExpandableBar extends StatefulWidget {
   const ExpandableBar({super.key, required this.index, required this.onSelect});
   final int index;
-  final ValueChanged<int> onSelect;
+  final void Function(int index, Offset center) onSelect;
 
   @override
   State<ExpandableBar> createState() => _ExpandableBarState();
@@ -93,10 +93,18 @@ class _ExpandableBarState extends State<ExpandableBar>
                 Expanded(
                     child: Semantics(
                   selected: i == widget.index,
-                  child: IconButton(
-                    tooltip: tabs[i].$1,
-                    onPressed: () => widget.onSelect(i),
-                    icon: Icon(tabs[i].$2),
+                  child: Builder(
+                    builder: (buttonContext) => IconButton(
+                      tooltip: tabs[i].$1,
+                      onPressed: () {
+                        final box =
+                            buttonContext.findRenderObject()! as RenderBox;
+                        final center =
+                            box.localToGlobal(box.size.center(Offset.zero));
+                        widget.onSelect(i, center);
+                      },
+                      icon: Icon(tabs[i].$2),
+                    ),
                   ),
                 )),
             ]),
